@@ -10,6 +10,7 @@ export default [
     ignores: [
       "**/.next/**",
       "**/out/**",
+      "next-env.d.ts",
       "**/node_modules/**",
       "**/dist/**",
       "**/build/**",
