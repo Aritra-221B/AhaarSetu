@@ -1,6 +1,5 @@
 'use client';
 import React, { useState } from "react";
-import StatsCards from "@/components/TrainingHub/StatsCards";
 import SearchBar from "@/components/TrainingHub/SearchBar";
 import QuickLinks from "@/components/TrainingHub/QuickLinks";
 import CoursesGrid from "@/components/TrainingHub/CoursesGrid";
@@ -11,20 +10,18 @@ export default function Page() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-green-900 via-green-700 to-green-300">
       <main className="max-w-6xl mx-auto px-4 py-8">
-        <div className="mb-6 mt-14">
+        <div className="mb-6 mt-20">
           <h1 className="text-2xl font-bold text-green-50">Training Hub</h1>
           <p className="text-sm text-green-50 mt-1">
             Learn about safe antimicrobial use and best practices for livestock management
           </p>
         </div>
 
-        <StatsCards />
-
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mt-6">
           <div className="lg:col-span-3 space-y-6">
             <div className="space-y-2">
               <SearchBar value={query} onChange={setQuery} />
-              <div className="text-xs text-gray-500">{query ? 'Showing results for: ' : 'Showing all courses'}<span className="font-medium text-gray-700">{query ? ` ${query}` : ''}</span></div>
+              <div className="text-xs text-green-50">{query ? 'Showing results for: ' : 'Showing all courses'}<span className="font-medium text-white">{query ? ` ${query}` : ''}</span></div>
             </div>
             <CoursesGrid query={query} />
 
@@ -41,5 +38,3 @@ export default function Page() {
     </div>
   );
 }
-
-

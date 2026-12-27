@@ -3,7 +3,7 @@ import {
   Wallet, 
   BellRing, 
   CheckCircle, 
-  Brain, 
+  Stethoscope,
   ScrollText, 
   LayoutDashboard 
 } from 'lucide-react';
@@ -23,22 +23,22 @@ const features: Feature[] = [
   {
     icon: <BellRing className="w-7 h-7 text-green-600" />,
     title: 'Smart Alerts',
-    description: 'Get timely reminders for vaccinations, treatments, and other important events(verified by Veterinarian).',
+    description: 'See the withdrawal dates, checkups and inspections that need your attention.',
   },
   {
     icon: <CheckCircle className="w-7 h-7 text-green-600" />,
-    title: 'Compliance Score',
-    description: 'Monitor your compliance with industry regulations and standards in real-time.',
+    title: 'Compliance Checks',
+    description: 'Every treatment is checked against withdrawal periods for meat, milk and eggs.',
   },
   {
-    icon: <Brain className="w-7 h-7 text-green-600" />,
-    title: 'AI Suggestions',
-    description: 'Receive AI-powered recommendations for improving herd health and productivity(verified by Veterinarian).',
+    icon: <Stethoscope className="w-7 h-7 text-green-600" />,
+    title: 'Vet Support',
+    description: 'Connect your veterinarian, who can record treatments and answer your questions.',
   },
   {
     icon: <ScrollText className="w-7 h-7 text-green-600" />,
     title: 'Traceability Reports',
-    description: 'Generate detailed reports for buyers to trace the origin and history of your products.',
+    description: 'Download a PDF of any passport so buyers can trace treatments and safe dates.',
   },
   {
     icon: <LayoutDashboard className="w-7 h-7 text-green-600" />,

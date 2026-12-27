@@ -9,7 +9,7 @@ const faqs = [
 {
   question: 'Is my data secure?',
   answer:
-    'Yes, we use state-of-the-art security measures to protect your data. All information is encrypted and stored securely in the cloud.',
+    'Passwords are stored only as hashes. Only you and the vet you connect can work with your animal records. Authorities see farm totals, and anyone with a passport link can see that animal\'s treatments.',
 },
 {
   question: 'Can I access the platform on my phone?',
@@ -19,17 +19,17 @@ const faqs = [
 {
   question: 'What if I have a lot of animals?',
   answer:
-    'Our platform is designed to handle farms of all sizes, from small family farms to large commercial operations. You can easily manage thousands of animals.',
+    'Add as many animals as you need, then search, filter and sort them by type, breed, status or medicine.',
 },
 {
   question: 'How do I share the medicine passport with buyers?',
   answer:
-    'You can generate a unique, shareable link for each animal\'s medicine passport. You can also print a QR code that buyers can scan to view the passport.',
+    'Open an animal in your dashboard and choose View QR Code. Buyers can scan the code or open its link to see the passport.',
 },
 ];
 
 export default function FaqsSection() {
-  const [openIndex, setOpenIndex] = useState<number | null>(null); // Open "What is Chordscraft?" by default
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   const toggle = (index: number) => {
     setOpenIndex(openIndex === index ? null : index);

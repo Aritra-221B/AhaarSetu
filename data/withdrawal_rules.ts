@@ -27,7 +27,7 @@ export const withdrawal_rules: WithdrawalRules = {
     pig_muscle: 15,
   },
   Ampicillin: {
-    finfish: 10,
+    finfish_muscle: 10,
   },
   Oxytetracycline: {
     cattle_muscle: 14,
@@ -119,7 +119,7 @@ export const withdrawal_rules: WithdrawalRules = {
   },
   Progesterone: {
     cattle_muscle: 0,
-    cow_milk: 0,
+    cattle_milk: 0,
   },
   Ivermectin: {
     cattle_muscle: 28,

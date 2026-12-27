@@ -1,159 +1,140 @@
 'use client';
 
-import React from 'react';
-import { Pill } from 'lucide-react';
-import QRCodeAnimal from '../FarmAnimals/QRCodeAnimal/QRCodeAnimal';
+import React, { useState } from 'react';
+import { archiveAnimal, sendVetAlert } from '@/app/dashboard/actions';
+import { primaryButton, secondaryButton, TextAreaField } from '@/components/Dashboard/Shared/FormField';
+import Modal from '@/components/Dashboard/Shared/Modal';
+import { ProductSafety, StatusBadge } from '@/components/Dashboard/Shared/Safety';
+import TreatmentForm from '@/components/Dashboard/Shared/TreatmentForm';
+import TreatmentHistory from '@/components/Dashboard/Shared/TreatmentHistory';
+import { useActionForm } from '@/components/Dashboard/Shared/useActionForm';
+import { formatDate } from '@/lib/dates';
+import type { AnimalView } from '@/lib/farm';
+import AnimalForm from './AnimalForm';
+import QRCodeAnimal from './QRCodeAnimal/QRCodeAnimal';
 
-interface AnimalDashboardProps {
-  animal: {
-    id: string;
-    name: string;
-    type: string;
-    breed: string;
-    age: string;
-    weight: string;
-    lastTreatment: string;
-    nextCheckup: string;
-    lastCheckup: string;
-    status: 'safe' | 'warning' | 'not-safe';
-    farmerName?: string; // Optional, as it might not be directly from Animal type
-    registrationDate?: string; // Optional
-    farmLocation?: string; // Optional
-  };
+function AlertDialog({ animal, onClose }: { animal: AnimalView; onClose: () => void }) {
+  const { errors, pending, onSubmit } = useActionForm(sendVetAlert, 'Message sent to your vet.', onClose);
+  return (
+    <Modal title="Ask your vet" onClose={onClose}>
+      <h3 className="text-lg font-semibold text-gray-900 mb-4">Ask your vet about {animal.name}</h3>
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
+        <input type="hidden" name="animalId" value={animal.id} />
+        <TextAreaField label="Message" name="message" placeholder="Side effects or questions" error={errors.message} />
+        <button type="submit" disabled={pending} className={`${primaryButton} w-full`}>
+          {pending ? 'Please wait…' : 'Send'}
+        </button>
+      </form>
+    </Modal>
+  );
+}
+
+function ArchiveDialog({ animal, onClose, onArchived }: { animal: AnimalView; onClose: () => void; onArchived: () => void }) {
+  const { pending, onSubmit } = useActionForm(archiveAnimal, 'Animal removed from your list.', onArchived);
+  return (
+    <Modal title="Remove animal" onClose={onClose}>
+      <h3 className="text-lg font-semibold text-gray-900 mb-2">Remove {animal.name}?</h3>
+      <p className="text-sm text-gray-600 mb-4">
+        Use this when the animal is sold or has died. It leaves your list, and its passport and treatment history stay
+        available to buyers. You cannot undo this.
+      </p>
+      <form onSubmit={onSubmit}>
+        <input type="hidden" name="animalId" value={animal.id} />
+        <button type="submit" disabled={pending} className={`${primaryButton} w-full`}>
+          {pending ? 'Please wait…' : 'Remove Animal'}
+        </button>
+      </form>
+    </Modal>
+  );
+}
+
+export default function AnimalDashboard({
+  animal,
+  today,
+  onClose,
+}: {
+  animal: AnimalView;
+  today: string;
   onClose: () => void;
-  treatments: TreatmentLog[];
-}
+}) {
+  const [dialog, setDialog] = useState<'qr' | 'alert' | 'archive' | null>(null);
+  const [mode, setMode] = useState<'view' | 'edit' | 'treat'>('view');
+  const closeDialog = () => setDialog(null);
 
-interface TreatmentLog {
-  id: string;
-  animalId: string;
-  medicine: string;
-  date: string;
-  veterinarian: string;
-  notes?: string;
-}
+  if (mode === 'edit') return <AnimalForm animal={animal} today={today} onClose={() => setMode('view')} />;
 
-const AnimalDashboard: React.FC<AnimalDashboardProps> = ({ animal, onClose, treatments }) => {
-  // Remove useRouter initialization
-  // Placeholder data for demonstration - use passed animal prop
-  const animalData = {
-    name: animal.name,
-    id: animal.id,
-    animalType: animal.type,
-    breed: animal.breed,
-    age: animal.age,
-    weight: animal.weight,
-    farmerName: animal.farmerName || 'Rajesh Kumar', // Use prop or default
-    registrationDate: animal.registrationDate || '2024-01-20', // Use prop or default
-    farmLocation: animal.farmLocation || 'Village Kothur, Telangana', // Use prop or default
-    lastCheckup: animal.lastCheckup,
-  };
-
-  // Filter treatmentHistory based on animal.id
-  const animalTreatmentHistory = treatments.filter(t => t.animalId === animal.id);
-  const [showQrCodeModal, setShowQrCodeModal] = React.useState(false); // Add state for QR modal
+  const card = 'bg-green-100 p-6 sm:p-8 rounded-xl shadow-lg mb-6 border border-green-200 text-left';
+  const heading = 'text-xl sm:text-2xl font-bold text-green-800 mb-4';
 
   return (
-    <div className="p-4 sm:p-6 md:p-6 bg-green-300 rounded-2xl min-h-screen">
-      {showQrCodeModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white p-6 rounded-lg shadow-lg relative max-w-sm w-full">
-            <button
-              onClick={() => setShowQrCodeModal(false)}
-              className="absolute top-2 right-2 text-gray-600 hover:text-gray-900 text-2xl"
-            >
-              &times;
-            </button>
-            <QRCodeAnimal animalId={animal.id} />
-          </div>
-        </div>
+    <div className="p-4 sm:p-6 bg-green-300 rounded-2xl">
+      {dialog === 'qr' && (
+        <Modal title="QR passport" onClose={closeDialog}>
+          <QRCodeAnimal name={animal.name} passportCode={animal.passportCode} />
+        </Modal>
       )}
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-center mb-4 sm:mb-6 pb-4 border-b border-gray-200">
-        <div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-green-800">{animalData.name}</h1>
-          <p className="text-base sm:text-lg lg:text-xl text-green-600 mt-1">ID: {animalData.id}</p>
+      {dialog === 'alert' && <AlertDialog animal={animal} onClose={closeDialog} />}
+      {dialog === 'archive' && <ArchiveDialog animal={animal} onClose={closeDialog} onArchived={onClose} />}
+
+      <div className="flex flex-col lg:flex-row justify-between items-center gap-4 mb-6 pb-4 border-b border-gray-200">
+        <div className="text-center lg:text-left">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-green-800">{animal.name}</h2>
+          <p className="text-base text-green-800 mt-1">Passport: {animal.passportCode}</p>
         </div>
-        {/* QR Code and Back button */}
-        <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 mt-4 sm:mt-0">
-          <button
-            onClick={() => setShowQrCodeModal(true)}
-            className="rounded-lg border border-green-300 text-green-700 bg-green-50 hover:bg-green-200 text-xs sm:text-sm px-3 py-1.5 transition-colors"
-          >
-            View QR Code
-          </button>
-          <button onClick={onClose} className="rounded-lg bg-green-600 px-4 py-2 sm:px-5 sm:py-2.5 text-base sm:text-lg lg:text-xl font-medium text-white shadow-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-colors">
-            Back to Animals
-          </button>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <button type="button" onClick={() => setDialog('qr')} className={secondaryButton}>View QR Code</button>
+          <button type="button" onClick={() => setDialog('alert')} className={secondaryButton}>Ask Your Vet</button>
+          <button type="button" onClick={() => setMode('edit')} className={secondaryButton}>Edit</button>
+          <button type="button" onClick={() => setDialog('archive')} className={secondaryButton}>Remove</button>
+          <button type="button" onClick={onClose} className={primaryButton}>Back to Animals</button>
         </div>
       </div>
 
-      {/* Basic Information Card */}
-      <div className="bg-green-100 p-6 sm:p-8 lg:p-10 rounded-xl shadow-lg mb-6 sm:mb-8 border border-green-200 animate-fade-in">
-        <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-green-800 mb-4 sm:mb-6">Basic Information</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
-          <div className="flex flex-col">
-            <p className="text-gray-600 text-sm sm:text-md">Animal Type</p>
-            <p className="font-semibold text-green-900 text-base sm:text-lg mt-1">{animalData.animalType}</p>
-          </div>
-          <div className="flex flex-col">
-            <p className="text-gray-600 text-sm sm:text-md">Farmer</p>
-            <p className="font-semibold text-green-900 text-base sm:text-lg mt-1">{animalData.farmerName}</p>
-          </div>
-          <div className="flex flex-col">
-            <p className="text-gray-600 text-sm sm:text-md">Breed</p>
-            <p className="font-semibold text-green-900 text-base sm:text-lg mt-1">{animalData.breed}</p>
-          </div>
-          <div className="flex flex-col">
-            <p className="text-gray-600 text-sm sm:text-md">Registration date</p>
-            <p className="font-semibold text-green-900 text-base sm:text-lg mt-1">{animalData.registrationDate}</p>
-          </div>
-          <div className="flex flex-col">
-            <p className="text-gray-600 text-sm sm:text-md">Age</p>
-            <p className="font-semibold text-green-900 text-base sm:text-lg mt-1">{animalData.age}</p>
-          </div>
-          <div className="flex flex-col">
-            <p className="text-gray-600 text-sm sm:text-md">Farm Location</p>
-            <p className="font-semibold text-green-900 text-base sm:text-lg mt-1">{animalData.farmLocation}</p>
-          </div>
-          <div className="flex flex-col">
-            <p className="text-gray-600 text-sm sm:text-md">Weight</p>
-            <p className="font-semibold text-green-900 text-base sm:text-lg mt-1">{animalData.weight}</p>
-          </div>
-          <div className="flex flex-col">
-            <p className="text-gray-600 text-sm sm:text-md">Last Checkup</p>
-            <p className="font-semibold text-green-900 text-base sm:text-lg mt-1">{animalData.lastCheckup}</p>
-          </div>
+      <div className={card}>
+        <div className="flex items-center gap-3 mb-4">
+          <h3 className="text-xl sm:text-2xl font-bold text-green-800">Product Safety</h3>
+          <StatusBadge status={animal.status} />
         </div>
+        <ProductSafety products={animal.products} />
       </div>
 
-      {/* Treatment History Section */}
-      <div className="bg-green-100 p-6 sm:p-8 lg:p-10 rounded-xl shadow-lg mb-8 border border-green-200 animate-fade-in">
-        <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-green-800 mb-4 sm:mb-6">Treatment History</h2>
-        <div className="space-y-6">
-          {animalTreatmentHistory.map((treatment, index) => (
-            <div key={index} className="bg-green-200 p-4 sm:p-6 rounded-lg shadow-sm border border-green-200 transition-transform duration-200 ease-in-out hover:scale-[1.005]">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center mb-3">
-                <Pill className="text-green-500 mr-3 mb-2 sm:mb-0" size={24} />
-                <h3 className="text-lg sm:text-xl font-bold text-green-800">{treatment.medicine}</h3>
-                <span className="ml-auto text-gray-600 text-sm sm:text-md">Date: {treatment.date}</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm sm:text-md">
-                <div className="flex flex-col">
-                  <p className="text-gray-600">Veterinarian</p>
-                  <p className="font-semibold text-green-900">{treatment.veterinarian}</p>
-                </div>
-                <div className="flex flex-col ml-auto">
-                  <p className="text-gray-600">Notes</p>
-                  <p className="font-semibold text-green-900">{treatment.notes ?? '-'}</p>
-                </div>
-              </div>
+      <div className={card}>
+        <h3 className={heading}>Basic Information</h3>
+        <dl className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          {[
+            ['Animal type', animal.species],
+            ['Breed', animal.breed ?? '-'],
+            ['Age', animal.age ?? '-'],
+            ['Weight', animal.weightKg ? `${animal.weightKg} kg` : '-'],
+            ['Registered on', formatDate(animal.registeredOn)],
+            ['Next checkup', animal.nextCheckup ? formatDate(animal.nextCheckup) : '-'],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-gray-600 text-sm">{label}</dt>
+              <dd className="font-semibold text-green-900 text-base mt-1">{value}</dd>
             </div>
           ))}
+        </dl>
+      </div>
+
+      <div className={card}>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h3 className="text-xl sm:text-2xl font-bold text-green-800">Treatment History</h3>
+          <button type="button" onClick={() => setMode(mode === 'treat' ? 'view' : 'treat')} className={secondaryButton}>
+            {mode === 'treat' ? 'Cancel' : '+ Record Treatment'}
+          </button>
         </div>
+        {mode === 'treat' && (
+          <div className="mb-6">
+            <TreatmentForm
+              groups={[{ label: 'Your animals', animals: [animal] }]}
+              today={today}
+              onSaved={() => setMode('view')}
+            />
+          </div>
+        )}
+        <TreatmentHistory treatments={animal.treatments} />
       </div>
     </div>
   );
-};
-
-export default AnimalDashboard;
+}

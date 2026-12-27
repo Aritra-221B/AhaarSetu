@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { CONTACT } from '@/constant/constant';
 
 const Footer: React.FC = () => {
   return (
@@ -10,18 +11,18 @@ const Footer: React.FC = () => {
             <h3 className="text-3xl font-bold text-white mb-2">AHAARSETU</h3>
             <p className="text-gray-400 text-lg">Modernizing agriculture, one farm at a time.</p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 md:gap-12 lg:gap-16">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 md:gap-12 lg:gap-16">
             <div>
               <h4 className="font-bold text-white text-xl mb-4">Platform</h4>
               <ul className="space-y-2">
                 <li>
-                  <Link href="/features" className="text-gray-400 hover:text-white transition-colors duration-300">Features</Link>
+                  <Link href="/#features" className="text-gray-400 hover:text-white transition-colors duration-300">Features</Link>
                 </li>
                 <li>
-                  <Link href="/pricing" className="text-gray-400 hover:text-white transition-colors duration-300">Pricing</Link>
+                  <Link href="/MRL" className="text-gray-400 hover:text-white transition-colors duration-300">MRL Checker</Link>
                 </li>
                 <li>
-                  <Link href="/tutorials" className="text-gray-400 hover:text-white transition-colors duration-300">Tutorials</Link>
+                  <Link href="/traininghub" className="text-gray-400 hover:text-white transition-colors duration-300">Training Hub</Link>
                 </li>
               </ul>
             </div>
@@ -29,27 +30,13 @@ const Footer: React.FC = () => {
               <h4 className="font-bold text-white text-xl mb-4">Company</h4>
               <ul className="space-y-2">
                 <li>
-                  <Link href="/about" className="text-gray-400 hover:text-white transition-colors duration-300">About Us</Link>
+                  <Link href="/#about" className="text-gray-400 hover:text-white transition-colors duration-300">About Us</Link>
                 </li>
                 <li>
-                  <Link href="/contact" className="text-gray-400 hover:text-white transition-colors duration-300">Contact</Link>
+                  <Link href={`mailto:${CONTACT.email}`} className="text-gray-400 hover:text-white transition-colors duration-300">Contact</Link>
                 </li>
                 <li>
-                  <Link href="/blog" className="text-gray-400 hover:text-white transition-colors duration-300">Blog</Link>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-bold text-white text-xl mb-4">Social</h4>
-              <ul className="space-y-2">
-                <li>
-                  <a href="#" className="text-gray-400 hover:text-white transition-colors duration-300">Facebook</a>
-                </li>
-                <li>
-                  <a href="#" className="text-gray-400 hover:text-white transition-colors duration-300">Twitter</a>
-                </li>
-                <li>
-                  <a href="#" className="text-gray-400 hover:text-white transition-colors duration-300">LinkedIn</a>
+                  <Link href="/privacy" className="text-gray-400 hover:text-white transition-colors duration-300">Privacy</Link>
                 </li>
               </ul>
             </div>

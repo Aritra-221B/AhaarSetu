@@ -4,7 +4,6 @@ import LoginAuthForm from '@/components/Startup/Login/LoginAuthForm';
 import SignUpAuthForm from '@/components/Startup/SignUp/SignUpAuthForm';
 import ForgotPassword from '@/components/Startup/ForgotPassword/ForgotPasswordAuth';
 import AuthIllustration from '@/components/Startup/AuthIllustration';
-import LanguageSwitcher from '@/components/Startup/LanguageSwitcher';
 import FooterLinks from '@/components/Startup/FooterLinks';
 import Image from 'next/image';
 
@@ -33,10 +32,6 @@ const StartupPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Top Right Language Switcher - Positioned relative to the viewport */}
-      <div className="absolute top-6 right-6 z-10">
-        <LanguageSwitcher />
-      </div>
 
       {/* Central Card Container */}
       <div className="bg-white mt-16 mb-16 rounded-2xl shadow-2xl flex flex-col md:flex-row max-w-5xl w-full overflow-hidden my-auto transform transition-all duration-500 hover:scale-[1.01]">

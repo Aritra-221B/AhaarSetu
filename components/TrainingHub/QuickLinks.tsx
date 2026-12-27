@@ -9,12 +9,9 @@ type QuickLink = {
 };
 
 const links: QuickLink[] = [
-  { label: "Basics", href: "/traininghub/basics", newTab: true },
   { label: "FAQ", href: "/traininghub#faq", newTab: false },
-  { label: "Articles", href: "/traininghub/articles", newTab: true },
   { label: "MRL reference", href: "https://food.ec.europa.eu/plants/pesticides/maximum-residue-levels_en", newTab: true },
   { label: "AMU guidelines", href: "https://nivedi.res.in/amu_tool/pdf/Guidelines%20on%20monitoring%20antimicrobial%20use%20at%20the%20farm%20level.pdf", newTab: true },
-  { label: "Video library", href: "/traininghub/videos", newTab: true },
 ];
 
 export default function QuickLinks() {
@@ -45,5 +42,3 @@ export default function QuickLinks() {
     </aside>
   );
 }
-
-

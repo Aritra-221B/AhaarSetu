@@ -2,26 +2,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { withdrawal_rules } from '../../../../data/withdrawal_rules';
-
-interface Animal {
-  id: string;
-  name: string;
-  type: string;
-  breed: string;
-  age: string;
-  weight: string;
-  lastTreatment: string;
-  nextCheckup: string;
-  lastCheckup: string;
-  status: 'safe' | 'warning' | 'not-safe';
-  drug?: string; // Add drug property
-}
+import type { AnimalView } from '@/lib/farm';
 
 interface SearchAnimalProps {
-  animals: Animal[];
-  setFilteredAnimals: (filteredAnimals: Animal[]) => void;
+  animals: AnimalView[];
+  setFilteredAnimals: (filteredAnimals: AnimalView[]) => void;
 }
+
+const latestDrug = (animal: AnimalView) => animal.treatments.find((treatment) => !treatment.voidReason)?.medicine;
 
 const SearchAnimal: React.FC<SearchAnimalProps> = ({ animals, setFilteredAnimals }) => {
   const [searchTerm, setSearchTerm] = useState<string>('');
@@ -34,11 +22,11 @@ const SearchAnimal: React.FC<SearchAnimalProps> = ({ animals, setFilteredAnimals
   const handleSearch = React.useCallback(() => {
     let filtered = animals.filter(animal =>
       animal.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      animal.id.toLowerCase().includes(searchTerm.toLowerCase())
+      animal.passportCode.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     if (filterType !== 'All') {
-      filtered = filtered.filter(animal => animal.type === filterType);
+      filtered = filtered.filter(animal => animal.species === filterType);
     }
 
     if (filterBreed !== 'All') {
@@ -50,24 +38,18 @@ const SearchAnimal: React.FC<SearchAnimalProps> = ({ animals, setFilteredAnimals
     }
 
     if (filterDrug !== 'All') {
-      filtered = filtered.filter(animal => animal.drug === filterDrug);
+      filtered = filtered.filter(animal => animal.treatments.some(t => !t.voidReason && t.medicine === filterDrug));
     }
 
     const sorted = [...filtered].sort((a, b) => {
       if (sortBy === 'name') {
         return a.name.localeCompare(b.name);
       } else if (sortBy === 'age') {
-        // Assuming age is a number followed by "years" or "months"
-        const ageA = parseInt(a.age.split(' ')[0]);
-        const ageB = parseInt(b.age.split(' ')[0]);
-        return ageA - ageB;
+        return (b.dateOfBirth ?? '').localeCompare(a.dateOfBirth ?? '');
       } else if (sortBy === 'weight') {
-        // Assuming weight is a number followed by "kg"
-        const weightA = parseInt(a.weight.split(' ')[0]);
-        const weightB = parseInt(b.weight.split(' ')[0]);
-        return weightA - weightB;
+        return (a.weightKg ?? 0) - (b.weightKg ?? 0);
       } else if (sortBy === 'drug') {
-        return (a.drug || '').localeCompare(b.drug || '');
+        return (latestDrug(a) ?? '').localeCompare(latestDrug(b) ?? '');
       }
       return 0;
     });
@@ -79,16 +61,17 @@ const SearchAnimal: React.FC<SearchAnimalProps> = ({ animals, setFilteredAnimals
     handleSearch();
   }, [searchTerm, filterType, filterBreed, filterStatus, filterDrug, sortBy, animals, handleSearch]);
 
-  const animalTypes = Array.from(new Set(animals.map(animal => animal.type)));
-  const animalBreeds = Array.from(new Set(animals.map(animal => animal.breed)));
-  const animalStatuses = ['safe', 'warning', 'not-safe'];
+  const animalTypes = Array.from(new Set(animals.map(animal => animal.species)));
+  const animalBreeds = Array.from(new Set(animals.flatMap(animal => animal.breed ?? [])));
+  const drugs = Array.from(new Set(animals.flatMap(a => a.treatments.filter(t => !t.voidReason).map(t => t.medicine)))).sort();
+  const animalStatuses = [['safe', 'Safe'], ['warning', 'Warning'], ['not-safe', 'Not Safe']];
 
   return (
     <div className="bg-green-100 p-6 sm:p-8 rounded-xl shadow-md mb-6 border border-green-200 animate-fade-in transition-all duration-100 ease-in-out hover:shadow-lg hover:scale-[1.01]">
       <div className="flex flex-col sm:flex-row gap-4 mb-4">
         <input
           type="text"
-          placeholder="Search by name or ID..."
+          placeholder="Search by name or passport code..."
           className="flex-grow bg-green-50 p-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 shadow-sm text-gray-700"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
@@ -97,6 +80,7 @@ const SearchAnimal: React.FC<SearchAnimalProps> = ({ animals, setFilteredAnimals
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
         <select
           className="p-2.5 bg-green-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 shadow-sm text-gray-700"
+          aria-label="Filter by type"
           value={filterType}
           onChange={(e) => setFilterType(e.target.value)}
         >
@@ -105,6 +89,7 @@ const SearchAnimal: React.FC<SearchAnimalProps> = ({ animals, setFilteredAnimals
         </select>
         <select
           className="p-2.5 bg-green-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 shadow-sm text-gray-700"
+          aria-label="Filter by breed"
           value={filterBreed}
           onChange={(e) => setFilterBreed(e.target.value)}
         >
@@ -113,22 +98,25 @@ const SearchAnimal: React.FC<SearchAnimalProps> = ({ animals, setFilteredAnimals
         </select>
         <select
           className="p-2.5 bg-green-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 shadow-sm text-gray-700"
+          aria-label="Filter by status"
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value)}
         >
           <option value="All">All Statuses</option>
-          {animalStatuses.map(status => <option key={status} value={status}>{status}</option>)}
+          {animalStatuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <select
           className="p-2.5 bg-green-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 shadow-sm text-gray-700"
+          aria-label="Filter by drug"
           value={filterDrug}
           onChange={(e) => setFilterDrug(e.target.value)}
         >
           <option value="All">All Drugs</option>
-          {Object.keys(withdrawal_rules).map(drug => <option key={drug} value={drug}>{drug}</option>)}
+          {drugs.map(drug => <option key={drug} value={drug}>{drug}</option>)}
         </select>
         <select
           className="p-2.5 bg-green-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 shadow-sm text-gray-700"
+          aria-label="Sort animals"
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
         >

@@ -4,7 +4,6 @@ import CourseCard from "./CourseCard";
 export type Course = {
   title: string;
   description: string;
-  enrolledText: string;
   href: string;
 };
 
@@ -12,25 +11,21 @@ export const COURSES: Course[] = [
   {
     title: "Understanding Antimicrobial Resistance",
     description: "Learn about AMR, its causes, and impact on public health and livestock industry",
-    enrolledText: "1,240 enrolled",
     href: "/traininghub/courses/antimicrobial-resistance",
   },
   {
     title: "Maximum Residue Limits(MRL) Compliance",
     description: "Comprehensive guide to MRL standards and compliance requirements",
-    enrolledText: "856 enrolled",
     href: "/traininghub/courses/mrl-compliance",
   },
   {
     title: "Withdrawal Periods and Safe Practices",
     description: "Master withdrawal periods for different medicines and ensure product safety",
-    enrolledText: "2,100 enrolled",
     href: "/traininghub/courses/withdrawal-periods",
   },
   {
     title: "Digital Record Keeping",
     description: "Learn to maintain accurate digital records for medicine administration.",
-    enrolledText: "720 enrolled",
     href: "/traininghub/courses/digital-record-keeping",
   },
 ];
@@ -51,7 +46,6 @@ export default function CoursesGrid({ query = "" }: { query?: string }) {
             key={c.href}
             title={c.title}
             description={c.description}
-            enrolledText={c.enrolledText}
             href={c.href}
           />
         ))}
@@ -64,5 +58,3 @@ export default function CoursesGrid({ query = "" }: { query?: string }) {
     </div>
   );
 }
-
-

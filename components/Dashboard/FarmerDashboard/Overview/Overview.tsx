@@ -1,73 +1,109 @@
 'use client';
 
 import React from 'react';
+import { describeResult } from '@/lib/compliance';
+import { addDays, formatDate } from '@/lib/dates';
+import type { FarmerDashboardData, TreatmentView } from '@/lib/farm';
 
-type Activity = { id: string; type: 'success' | 'warning'; title: string; detail: string };
-type Animal = { id: string; name: string; nextCheckup: string; status: 'safe' | 'warning' | 'not-safe' };
-type TreatmentLog = { id: string; animalId: string; date: string };
+interface Item {
+  id: string;
+  tone: 'green' | 'yellow' | 'red';
+  title: string;
+  detail: string;
+}
 
-export default function Overview({ recentActivity, animals, treatments }: {
-  recentActivity: Activity[];
-  animals: Animal[];
-  treatments: TreatmentLog[];
-}): React.ReactElement {
-  // Calculate dynamic stats
-  const upcomingCheckups = animals.filter(animal => {
-    const checkupDate = new Date(animal.nextCheckup);
-    const today = new Date();
-    return checkupDate > today;
-  }).length;
+const DOTS: Record<Item['tone'], string> = { green: 'bg-green-500', yellow: 'bg-yellow-500', red: 'bg-red-500' };
 
-  const recentTreatments = treatments.filter(treatment => {
-    const treatmentDate = new Date(treatment.date);
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    return treatmentDate >= thirtyDaysAgo;
-  }).length;
+function ItemList({ title, items, empty }: { title: string; items: Item[]; empty: string }) {
+  return (
+    <div>
+      <h2 className="text-2xl font-bold text-gray-900 mb-4">{title}</h2>
+      <ul className="rounded-xl border border-gray-200 overflow-hidden shadow-sm animate-fade-in">
+        {items.length === 0 && <li className="px-6 py-4 bg-green-100 text-gray-600">{empty}</li>}
+        {items.map((item) => (
+          <li
+            key={item.id}
+            className="px-6 py-4 bg-green-100 border-b border-gray-100 last:border-b-0 flex items-center justify-between gap-4"
+          >
+            <div className="flex text-left flex-col">
+              <p className="text-base font-medium text-gray-800">{item.title}</p>
+              <p className="text-sm text-gray-600 break-words">{item.detail}</p>
+            </div>
+            <span className={`flex-shrink-0 inline-flex h-3 w-3 rounded-full ${DOTS[item.tone]}`} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
-  const alerts = animals.filter(animal => animal.status === 'warning' || animal.status === 'not-safe').length;
+export default function Overview({ data, treatments }: { data: FarmerDashboardData; treatments: TreatmentView[] }) {
+  const { animals, alerts, inspections, today } = data;
+  const soon = addDays(today, 7);
+
+  const reminders: Item[] = [
+    ...animals.flatMap((animal) =>
+      animal.products
+        .filter((result) => result.status !== 'safe')
+        .map((result) => ({
+          id: `${animal.id}-${result.product}`,
+          tone: result.status === 'unknown' ? ('yellow' as const) : ('red' as const),
+          title: `${animal.name}: ${result.product.toLowerCase()}`,
+          detail: describeResult(result),
+        })),
+    ),
+    ...animals
+      .filter((animal) => animal.nextCheckup && animal.nextCheckup <= soon)
+      .map((animal) => ({
+        id: `${animal.id}-checkup`,
+        tone: 'yellow' as const,
+        title: `${animal.name}: checkup`,
+        detail: `${animal.nextCheckup! < today ? 'Overdue since' : 'Due on'} ${formatDate(animal.nextCheckup!)}`,
+      })),
+    ...inspections
+      .filter((inspection) => !inspection.outcome)
+      .map((inspection) => ({
+        id: inspection.id,
+        tone: 'yellow' as const,
+        title: 'Farm inspection',
+        detail: `Scheduled for ${formatDate(inspection.scheduledFor)}`,
+      })),
+  ];
+
+  const recent: Item[] = treatments
+    .filter((treatment) => !treatment.voidReason)
+    .slice(0, 5)
+    .map((treatment) => ({
+      id: treatment.id,
+      tone: treatment.status === 'safe' ? 'green' : treatment.status === 'warning' ? 'yellow' : 'red',
+      title: `${treatment.medicine} given to ${treatment.animalName}`,
+      detail: `${formatDate(treatment.administeredOn)} · ${treatment.recordedBy}`,
+    }));
+
+  const messages: Item[] = alerts.map((alert) => ({
+    id: alert.id,
+    tone: alert.response ? 'green' : 'yellow',
+    title: `${alert.animalName}: ${alert.message}`,
+    detail: alert.response ? `Vet: ${alert.response}` : 'Waiting for your vet to reply',
+  }));
+
+  const visits: Item[] = inspections
+    .filter((inspection) => inspection.outcome)
+    .map((inspection) => ({
+      id: inspection.id,
+      tone: inspection.outcome === 'COMPLIANT' ? 'green' : 'red',
+      title: `Inspection on ${formatDate(inspection.scheduledFor)}: ${
+        inspection.outcome === 'COMPLIANT' ? 'compliant' : 'violation'
+      }`,
+      detail: inspection.findings ?? '',
+    }));
 
   return (
-    <div className="bg-green-200 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-10 space-y-8">
-      <div>
-        <h2 className="text-2xl font-bold text-gray-900 mb-4">Recent Activity</h2>
-        <div className="rounded-xl border border-gray-200 overflow-hidden shadow-sm animate-fade-in">
-          <ul>
-            {recentActivity.map((a, idx) => (
-              <li
-                key={a.id}
-                className={`px-6 py-4 transition-all duration-200 ease-in-out border-b border-gray-100 last:border-b-0 flex items-center justify-between hover:bg-green-300 ${
-                  idx % 2 === 0 ? 'bg-green-100' : 'bg-green-100'
-                }`}
-              >
-                <div className="flex text-left flex-col">
-                  <p className="text-base font-medium text-gray-800">{a.title}</p>
-                  <p className="text-sm text-gray-600">{a.detail}</p>
-                </div>
-                <span className={`flex-shrink-0 inline-flex h-3 w-3 rounded-full ${a.type === 'success' ? 'bg-green-500' : 'bg-yellow-500'}`}></span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
-      <div>
-        <h3 className="text-2xl bg-green-200 font-bold text-gray-900 mb-4">Quick Overview</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-xl border border-gray-200 bg-green-100 hover:bg-green-300 shadow-sm flex flex-col items-center justify-center text-center transition-transform duration-200 ease-in-out hover:scale-105">
-            <p className="text-md text-gray-600 mb-1">Upcoming Checkups</p>
-            <p className="text-4xl font-extrabold text-gray-900">{upcomingCheckups}</p>
-          </div>
-          <div className="p-6 rounded-xl border border-gray-200 bg-green-100 hover:bg-green-300 shadow-sm flex flex-col items-center justify-center text-center transition-transform duration-200 ease-in-out hover:scale-105">
-            <p className="text-md text-gray-600 mb-1">Recent Treatments</p>
-            <p className="text-4xl font-extrabold text-gray-900">{recentTreatments}</p>
-          </div>
-          <div className="p-6 rounded-xl border border-gray-200 bg-green-100 hover:bg-green-300 shadow-sm flex flex-col items-center justify-center text-center transition-transform duration-200 ease-in-out hover:scale-105">
-            <p className="text-md text-gray-600 mb-1">Alerts</p>
-            <p className="text-4xl font-extrabold text-gray-900">{alerts}</p>
-          </div>
-        </div>
-      </div>
+    <div className="space-y-8">
+      <ItemList title="Reminders" items={reminders} empty="Nothing needs your attention." />
+      <ItemList title="Recent Activity" items={recent} empty="No treatments recorded yet." />
+      {messages.length > 0 && <ItemList title="Messages to Your Vet" items={messages} empty="" />}
+      {visits.length > 0 && <ItemList title="Inspection Results" items={visits} empty="" />}
     </div>
   );
 }

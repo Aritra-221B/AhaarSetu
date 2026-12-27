@@ -2,7 +2,7 @@ import React from "react";
 
 const About: React.FC = () => {
   return (
-    <section className="bg-gradient-to-b from-green-50 via-green-100 to-green-100 py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+    <section id="about" className="bg-gradient-to-b from-green-50 via-green-100 to-green-100 py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto text-center">
         {/* Heading */}
         <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-green-800 mb-6">
@@ -29,7 +29,7 @@ const About: React.FC = () => {
             Smart Dashboard
           </span>
           <span className="px-4 py-2 sm:px-5 sm:py-2.5 bg-green-200 text-green-900 rounded-full text-sm sm:text-base font-medium">
-            Trusted Marketplace
+            QR Passports
           </span>
         </div>
 
@@ -51,9 +51,9 @@ const About: React.FC = () => {
         </ul>
 
         {/* CTA Button */}
-        <button className="mt-10 sm:mt-12 px-7 py-3.5 sm:px-8 sm:py-4 bg-green-600 text-white text-base md:text-lg font-semibold rounded-lg shadow-lg hover:bg-green-700 transition">
+        <a href="#features" className="inline-block mt-10 sm:mt-12 px-7 py-3.5 sm:px-8 sm:py-4 bg-green-600 text-white text-base md:text-lg font-semibold rounded-lg shadow-lg hover:bg-green-700 transition">
           Explore Features →
-        </button>
+        </a>
       </div>
     </section>
   );

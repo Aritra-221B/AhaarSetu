@@ -48,7 +48,7 @@ export default function ScanQRPage() {
         transition={{ duration: 0.5, delay: 0.4 }}
         className="mt-12 text-white text-sm opacity-80"
       >
-        © 2024 QR Scanner App. Built with React and TypeScript.
+        See an animal&apos;s treatments and when its products are safe.
       </motion.p>
     </div>
   );

@@ -24,6 +24,120 @@ model User {
   sessionVersion Int      @default(0)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+
+  farmName     String?
+  farmState    String?
+  farmLocation String?
+  /// The vet a farmer has connected. Only this vet can see and treat the farmer's animals.
+  vetId        String?
+  vet          User?   @relation("FarmerVet", fields: [vetId], references: [id], onDelete: SetNull)
+  farmers      User[]  @relation("FarmerVet")
+
+  animals            Animal[]
+  recordedTreatments Treatment[]
+  alertsSent         VetAlert[]   @relation("AlertFarmer")
+  alertsReceived     VetAlert[]   @relation("AlertVet")
+  inspections        Inspection[] @relation("InspectionFarmer")
+  inspectionsCreated Inspection[] @relation("InspectionOfficer")
+
+  @@index([vetId])
+}
+
+enum TreatmentReason {
+  RESPIRATORY
+  DIGESTIVE
+  PREVENTIVE
+  OTHER
+}
+
+enum InspectionOutcome {
+  COMPLIANT
+  VIOLATION
+}
+
+model Animal {
+  id           String    @id @default(cuid())
+  /// Random public code printed in the QR passport.
+  passportCode String    @unique
+  ownerId      String
+  owner        User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name         String
+  species      String
+  breed        String?
+  dateOfBirth  DateTime? @db.Date
+  weightKg     Float?
+  nextCheckup  DateTime? @db.Date
+  /// Set when the animal leaves the farm. Records are kept so its passport stays valid.
+  archivedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  treatments Treatment[]
+  alerts     VetAlert[]
+
+  @@index([ownerId])
+}
+
+model Treatment {
+  id                 String          @id @default(cuid())
+  animalId           String
+  animal             Animal          @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  recordedById       String?
+  recordedBy         User?           @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  /// Kept as text so the history still reads correctly if the account is removed.
+  recordedByName     String
+  medicine           String
+  dosage             String
+  reason             TreatmentReason
+  administeredOn     DateTime        @db.Date
+  /// Withdrawal days from the product label or vet. The longer of these and the built-in rule applies.
+  meatWithdrawalDays Int?
+  milkWithdrawalDays Int?
+  eggsWithdrawalDays Int?
+  costRupees         Int?
+  notes              String?
+  /// Mistakes are voided with a reason, never deleted.
+  voidedAt           DateTime?
+  voidReason         String?
+  createdAt          DateTime        @default(now())
+
+  @@index([animalId, administeredOn])
+  @@index([recordedById])
+  @@index([administeredOn])
+}
+
+model VetAlert {
+  id          String    @id @default(cuid())
+  farmerId    String
+  farmer      User      @relation("AlertFarmer", fields: [farmerId], references: [id], onDelete: Cascade)
+  vetId       String
+  vet         User      @relation("AlertVet", fields: [vetId], references: [id], onDelete: Cascade)
+  animalId    String
+  animal      Animal    @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  message     String
+  response    String?
+  respondedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([farmerId])
+  @@index([vetId, respondedAt])
+}
+
+model Inspection {
+  id           String             @id @default(cuid())
+  farmerId     String
+  farmer       User               @relation("InspectionFarmer", fields: [farmerId], references: [id], onDelete: Cascade)
+  officerId    String?
+  officer      User?              @relation("InspectionOfficer", fields: [officerId], references: [id], onDelete: SetNull)
+  scheduledFor DateTime           @db.Date
+  /// Null until the visit has been carried out.
+  outcome      InspectionOutcome?
+  findings     String?
+  completedAt  DateTime?
+  createdAt    DateTime           @default(now())
+
+  @@index([farmerId])
+  @@index([outcome, scheduledFor])
 }
 
 model RateLimit {

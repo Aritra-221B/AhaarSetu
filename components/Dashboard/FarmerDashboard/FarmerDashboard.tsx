@@ -1,98 +1,26 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Users, CheckCircle, AlertTriangle, XCircle } from 'lucide-react';
+import TreatmentForm from '@/components/Dashboard/Shared/TreatmentForm';
+import TreatmentHistory from '@/components/Dashboard/Shared/TreatmentHistory';
+import type { FarmerDashboardData } from '@/lib/farm';
 import Overview from './Overview/Overview';
 import AnimalsTab from './FarmAnimals/Animals';
-import TreatmentsTab from './Treatments/Treatments';
+import FarmProfileTab from './FarmProfile/FarmProfile';
 
-interface Animal {
-	id: string;
-	name: string;
-	type: string;
-	breed: string;
-	age: string;
-	weight: string;
-	lastTreatment: string;
-	nextCheckup: string;
-	lastCheckup: string;
-	status: 'safe' | 'warning' | 'not-safe';
-}
-
-interface TreatmentLog {
-	id: string;
-	animalId: string;
-	medicine: string;
-	date: string;
-	veterinarian: string;
-	notes?: string;
-}
-
-const mockAnimals: Animal[] = [
-	{
-		id: 'CT001',
-		name: 'Dairy Cow #1',
-		type: 'Cattle',
-		breed: 'Holstein Friesian',
-		age: '3 years',
-		weight: '450 kg',
-		lastTreatment: '2024-01-15',
-		nextCheckup: '2024-02-20',
-		lastCheckup: '2024-01-15',
-		status: 'safe',
-	},
-	{
-		id: 'CT002',
-		name: 'Dairy Cow #2',
-		type: 'Cattle',
-		breed: 'Jersey',
-		age: '2 years',
-		weight: '380 kg',
-		lastTreatment: '2024-01-20',
-		nextCheckup: '2024-02-15',
-		lastCheckup: '2024-01-20',
-		status: 'warning',
-	},
-	{
-		id: 'PL001',
-		name: 'Pig #1',
-		type: 'Pig',
-		breed: 'Large White',
-		age: '1 years',
-		weight: '120 kg',
-		lastTreatment: '2024-01-10',
-		nextCheckup: '2024-02-10',
-		lastCheckup: '2024-01-10',
-		status: 'safe',
-	},
-];
-
-const mockTreatments: TreatmentLog[] = [
-	{ id: 'TR001', animalId: 'CT001', medicine: 'Amoxicillin', date: '2024-01-22', veterinarian: 'Dr. Rao', notes: 'Completed; withdrawal 7 days' },
-	{ id: 'TR002', animalId: 'CT002', medicine: 'Ivermectin', date: '2024-01-25', veterinarian: 'Dr. Singh' },
-];
-
-export const FarmerDashboard: React.FC = () => {
-	const [activeTab, setActiveTab] = useState<'overview' | 'animals' | 'treatments'>('overview');
-	const [animals] = useState<Animal[]>(mockAnimals);
-	const [treatments] = useState<TreatmentLog[]>(mockTreatments);
-
-	const getStatusStats = () => {
-		const total = animals.length;
-		const safe = animals.filter((a) => a.status === 'safe').length;
-		const warning = animals.filter((a) => a.status === 'warning').length;
-		const notSafe = animals.filter((a) => a.status === 'not-safe').length;
-		return { total, safe, warning, notSafe };
+export const FarmerDashboard: React.FC<{ data: FarmerDashboardData }> = ({ data }) => {
+	const [activeTab, setActiveTab] = useState<'overview' | 'animals' | 'treatments' | 'profile'>('overview');
+	const { animals, today } = data;
+	const treatments = animals
+		.flatMap((animal) => animal.treatments)
+		.sort((a, b) => b.administeredOn.localeCompare(a.administeredOn));
+	const stats = {
+		total: animals.length,
+		safe: animals.filter((a) => a.status === 'safe').length,
+		warning: animals.filter((a) => a.status === 'warning').length,
+		notSafe: animals.filter((a) => a.status === 'not-safe').length,
 	};
-
-	const stats = getStatusStats();
-	const recentActivity = useMemo(
-		() => [
-			{ id: 'ac1', type: 'success' as const, title: 'Treatment complete for CT001', detail: 'Amoxicillin administered · Safe Date: 2024-01-22' },
-			{ id: 'ac2', type: 'warning' as const, title: 'Checkup Reminder for CT002', detail: 'Next checkup due on 2024-02-15' },
-		],
-		[]
-	);
 
 	return (
 		<div className="min-h-screen bg-green-50 rounded-2xl p-8">
@@ -150,6 +78,7 @@ export const FarmerDashboard: React.FC = () => {
 									{ id: 'overview', label: 'Overview' },
 									{ id: 'animals', label: 'Animals' },
 									{ id: 'treatments', label: 'Treatments' },
+									{ id: 'profile', label: 'Farm Profile' },
 								] as const
 							).map((t) => (
 								<button
@@ -165,9 +94,15 @@ export const FarmerDashboard: React.FC = () => {
 				</div>
 
 				<div className="p-6 sm:p-8">
-					{activeTab === 'overview' && <Overview recentActivity={recentActivity} animals={animals} treatments={treatments} />}
-					{activeTab === 'animals' && <AnimalsTab animals={animals} treatments={treatments} />}
-					{activeTab === 'treatments' && <TreatmentsTab treatments={treatments} animals={animals} />}
+					{activeTab === 'overview' && <Overview data={data} treatments={treatments} />}
+					{activeTab === 'animals' && <AnimalsTab animals={animals} today={today} />}
+					{activeTab === 'treatments' && (
+						<div className="space-y-8">
+							<TreatmentForm groups={[{ label: 'Your animals', animals }]} today={today} />
+							<TreatmentHistory treatments={treatments} showAnimal />
+						</div>
+					)}
+					{activeTab === 'profile' && <FarmProfileTab profile={data.profile} />}
 				</div>
 			</div>
 		</div>

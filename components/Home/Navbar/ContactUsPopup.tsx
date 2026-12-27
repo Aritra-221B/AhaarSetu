@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { X, PhoneCall, Mail } from 'lucide-react';
+import { CONTACT } from '@/constant/constant';
 import { AnimatePresence, motion } from 'framer-motion';
 
 const ContactUsPopup = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
@@ -62,7 +63,7 @@ const ContactUsPopup = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
                 transition={{ duration: 0.3 }}
               >
                 <h4 className="text-base sm:text-lg font-medium text-gray-800 mb-1">Contact Us</h4>
-                <p className="text-green-600 text-lg sm:text-xl font-semibold">+91 74928 13056</p>
+                <p className="text-green-600 text-lg sm:text-xl font-semibold">{CONTACT.phone}</p>
               </motion.div>
             ) : (
               <motion.div
@@ -73,7 +74,7 @@ const ContactUsPopup = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
                 transition={{ duration: 0.3 }}
               >
                 <h4 className="text-base sm:text-lg font-medium text-gray-800 mb-1">Email Us</h4>
-                <p className="text-green-600 text-sm sm:text-base font-semibold">info@ahaarsetu.com</p>
+                <p className="text-green-600 text-sm sm:text-base font-semibold">{CONTACT.email}</p>
               </motion.div>
             )}
           </AnimatePresence>

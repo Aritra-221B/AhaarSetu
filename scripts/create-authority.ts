@@ -1,8 +1,10 @@
+import { existsSync } from 'node:fs';
 import bcrypt from 'bcryptjs';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { nameSchema, passwordSchema, phoneSchema } from '../lib/validation/auth';
 
 async function main() {
+  if (existsSync('.env')) process.loadEnvFile('.env');
   const name = nameSchema.parse(process.env.AUTHORITY_NAME);
   const phone = phoneSchema.parse(process.env.AUTHORITY_PHONE);
   const password = passwordSchema.parse(process.env.AUTHORITY_PASSWORD);

@@ -4,7 +4,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import React, { useEffect, useState } from 'react';
 import { HiBars3BottomRight } from 'react-icons/hi2';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { getSession } from 'next-auth/react';
 
 
 type NavOpener = {
@@ -14,7 +15,13 @@ type NavOpener = {
 
 const Nav = ({ openNav, setShowPopup }: NavOpener) => {
   const [navBg, setNavBg] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    getSession().then((session) => setLoggedIn(!!session));
+  }, [pathname]);
 
   useEffect(() => {
     const handler = () => {
@@ -128,8 +135,8 @@ const Nav = ({ openNav, setShowPopup }: NavOpener) => {
 
           {/* Right Side: Book Now + Hamburger */}
           <div className="flex items-center space-x-4">
-            <Link href="/startup" className="ml-3 md:px-4 md:py-2 px-2 py-1.5 text-gray-50 text-xs md:text-base bg-orange-900 hover:bg-gray-200 transition-all duration-200 rounded-lg">
-              Register
+            <Link href={loggedIn ? '/dashboard' : '/startup'} className="ml-3 md:px-4 md:py-2 px-2 py-1.5 text-gray-50 text-xs md:text-base bg-orange-900 hover:bg-gray-200 transition-all duration-200 rounded-lg">
+              {loggedIn ? 'Dashboard' : 'Login / Register'}
             </Link>
             <HiBars3BottomRight
               onClick={openNav}

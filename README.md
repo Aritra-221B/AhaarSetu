@@ -6,12 +6,13 @@ AhaarSetu is a comprehensive farm management platform aimed at ensuring livestoc
 
 ## 🚀 Features
 
-- **Digital Medicine Passport (Scan QR):** Traceability and safety tracking for livestock products using QR codes.
-- **MRL Checker (Maximum Residue Limits):** Ensure produce meets safety standards regarding chemical residues.
-- **Training Hub:** Educational resources and training for farmers and stakeholders.
-- **Incentives Program:** Rewards and incentives for adopting safe farming practices.
-- **Startup Integration:** Connect with agricultural startups and innovations.
-- **Interactive Dashboard:** Real-time monitoring and analytics with interactive charts.
+- **Digital Medicine Passport:** Every animal gets a QR code that opens a public page with its treatments and whether its meat, milk or eggs are safe today. Buyers can download it as a PDF. It never shows phone numbers, costs or notes.
+- **Scan QR:** Open a passport with the camera or by typing the 12-character code.
+- **Farmer dashboard:** Animals, treatments, withdrawal reminders, farm profile and messages to a vet.
+- **Veterinarian dashboard:** Connected farmers and their animals, treatment records and replies to farmers' messages.
+- **Authority dashboard:** All farms, inspections and medicine usage charts.
+- **MRL Checker:** Check whether the withdrawal period after a medicine has passed, without an account.
+- **Training Hub and Incentives:** Courses and information on safe farming practices.
 
 ## 🛠️ Tech Stack
 
@@ -29,7 +30,7 @@ AhaarSetu is a comprehensive farm management platform aimed at ensuring livestoc
 
 ## ⚙️ Getting Started
 
-Requirements: Node.js 20+ and PostgreSQL 16 (local or [Neon](https://neon.tech)).
+Requirements: Node.js 20.12+. PostgreSQL 16 comes with the development dependencies; Docker or [Neon](https://neon.tech) also work.
 
 1. Install dependencies (this also generates the Prisma client):
 
@@ -37,7 +38,13 @@ Requirements: Node.js 20+ and PostgreSQL 16 (local or [Neon](https://neon.tech))
    npm install
    ```
 
-2. Start a local database, or use a Neon connection string:
+2. Start a local database and leave it running in its own terminal (data is kept in `.local-db/`):
+
+   ```bash
+   npm run db:local
+   ```
+
+   Or use a Neon connection string, or Docker:
 
    ```bash
    docker run -d --name ahaarsetu-pg -p 127.0.0.1:5432:5432 \
@@ -51,7 +58,19 @@ Requirements: Node.js 20+ and PostgreSQL 16 (local or [Neon](https://neon.tech))
    npm run db:migrate
    ```
 
-4. Run the development server and open [http://localhost:3000](http://localhost:3000):
+4. Optionally add demo accounts and records. This works only on a local database; running it again resets them:
+
+   ```bash
+   npm run db:seed-demo
+   ```
+
+   | Role | Mobile number | Password |
+   | --- | --- | --- |
+   | Farmer | 9000000001 | `demo-password` |
+   | Veterinarian | 9000000002 | `demo-password` |
+   | Authority | 9000000003 | `demo-password` |
+
+5. Run the development server and open [http://localhost:3000](http://localhost:3000):
 
    ```bash
    npm run dev
@@ -68,8 +87,18 @@ Requirements: Node.js 20+ and PostgreSQL 16 (local or [Neon](https://neon.tech))
     npm run create-authority
   ```
 
+- Farmers connect a vet by mobile number under Farm Profile. The vet can then see that farmer's animals and record treatments.
+- Veterinarian registrations are not checked against any licence register.
 - `/dashboard` requires a session and shows the dashboard for the signed-in user's role.
 - After 5 failed logins for a number from one IP address, that address must wait 15 minutes. Other devices can still log in.
+
+### Product safety
+
+Safety is worked out from the recorded treatments and the withdrawal periods in `data/withdrawal_rules.ts`. If the
+medicine label gives a longer period, the longer one applies. A medicine with no known period is shown as a warning,
+never as safe. Treatments cannot be edited or deleted, only voided with a reason by the person who recorded them.
+
+**Check the withdrawal periods against an official source before relying on them.** They are guidance, not a residue test.
 
 ### SMS codes (Twilio Verify)
 
@@ -82,7 +111,7 @@ code; sign-up and password reset show an error until Twilio is configured.
 ### Deploying (Vercel + Neon)
 
 Set `DATABASE_URL` (Neon pooled URL), `DIRECT_URL` (Neon direct URL), `AUTH_SECRET` and the three `TWILIO_*` variables
-in the Vercel project.
+in the Vercel project. Set `NEXT_PUBLIC_APP_URL` to the public address of the site: printed QR codes point to it.
 The `vercel-build` script runs `prisma migrate deploy` before `next build`.
 
 Rate limits use the client IP from `X-Forwarded-For`, which Vercel sets itself. On another host, make sure the proxy
@@ -96,6 +125,8 @@ overwrites that header instead of passing through the client's value.
 | `npm run build` / `npm start` | Production build / server |
 | `npm test` | Tests (needs the local database) |
 | `npm run lint` / `npm run typecheck` | ESLint / TypeScript checks |
+| `npm run db:local` | Local PostgreSQL on port 5432, no installation needed |
+| `npm run db:seed-demo` | Create or reset the demo accounts (local database only) |
 | `npm run db:migrate` | Create and apply a migration in development |
 | `npm run db:deploy` | Apply migrations in production |
 | `npm run create-authority` | Create or reset an authority account |
@@ -103,10 +134,12 @@ overwrites that header instead of passing through the client's value.
 ## 📁 Project Structure
 
 - `app/`: Next.js App Router pages and layouts.
-- `components/`: Reusable React components organized by feature (Home, Dashboard, MRLChecker, TrainingHub, Startup, Incentives).
+- `components/`: Reusable React components organized by feature (Home, Dashboard, Passport, MRLChecker, TrainingHub, Startup, Incentives).
 - `constant/`: Application constants and static data (e.g., Navigation Links).
 - `public/`: Static assets like images and icons.
-- `utils/`: Utility functions and helpers.
-- `lib/`: Server-side helpers (Prisma client, roles, validation schemas).
+- `data/`: Withdrawal periods by medicine and species.
+- `lib/`: Shared helpers (Prisma client, dashboard queries, safety rules, dates, roles, validation schemas).
+- `scripts/`: Local database, demo data and authority accounts.
+- `tests/`: Vitest tests.
 - `prisma/`: Database schema and migrations.
 - `auth.ts`, `middleware.ts`: Authentication and route protection.

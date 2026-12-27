@@ -1,3 +1,5 @@
+export const CONTACT = { phone: '+91 74928 13056', email: 'info@ahaarsetu.com' };
+
 export const navLinks = [
     {
         id:1,

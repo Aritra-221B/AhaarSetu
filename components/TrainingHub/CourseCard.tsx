@@ -4,12 +4,11 @@ import Link from "next/link";
 interface CourseCardProps {
   title: string;
   description: string;
-  enrolledText?: string;
   onStart?: () => void;
   href?: string;
 }
 
-export default function CourseCard({ title, description, enrolledText, onStart, href }: CourseCardProps) {
+export default function CourseCard({ title, description, onStart, href }: CourseCardProps) {
   return (
     <div className="rounded-xl border bg-white shadow-sm p-6 flex flex-col gap-4 hover:shadow-md hover:border-green-200 transition-all duration-200">
       <div>
@@ -32,14 +31,7 @@ export default function CourseCard({ title, description, enrolledText, onStart, 
             Start Learning
           </button>
         )}
-        {enrolledText && (
-          <span className="inline-flex items-center rounded-full bg-green-50 text-green-700 border border-green-100 px-2.5 py-1 text-xs">
-            {enrolledText}
-          </span>
-        )}
       </div>
     </div>
   );
 }
-
-

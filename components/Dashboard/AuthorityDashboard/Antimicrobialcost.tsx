@@ -1,28 +1,31 @@
 'use client';
 
-import React from "react";
-import { Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ComposedChart } from "recharts";
+import React from 'react';
+import {
+  Bar,
+  CartesianGrid,
+  ComposedChart,
+  Legend,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 
-const data = [
-  { month: "2025-04", cost: 200, doses: 300 },
-  { month: "2025-05", cost: 450, doses: 600 },
-  { month: "2025-06", cost: 700, doses: 500 },
-  { month: "2025-07", cost: 500, doses: 650 },
-  { month: "2025-08", cost: 250, doses: 700 },
-];
-
-const AntimicrobialCost: React.FC = () => {
+export default function AntimicrobialCost({ data }: { data: { month: string; cost: number; treatments: number }[] }) {
   return (
-    <ComposedChart width={500} height={250} data={data}>
+    <ResponsiveContainer width="100%" height={300}>
+      <ComposedChart data={data}>
         <CartesianGrid strokeDasharray="3 3" />
         <XAxis dataKey="month" />
-        <YAxis />
+        <YAxis yAxisId="cost" />
+        <YAxis yAxisId="treatments" orientation="right" allowDecimals={false} />
         <Tooltip />
         <Legend />
-        <Bar dataKey="cost" barSize={30} fill="#413ea0" name="Antimicrobial Cost" />
-        <Line type="monotone" dataKey="doses" stroke="#ff7300" name="Antimicrobial Doses" />
+        <Bar yAxisId="cost" dataKey="cost" barSize={30} fill="#22C55E" name="Cost (₹)" />
+        <Line yAxisId="treatments" type="monotone" dataKey="treatments" stroke="#ff7300" name="Treatments" />
       </ComposedChart>
+    </ResponsiveContainer>
   );
-};
-
-export default AntimicrobialCost;
+}

@@ -14,7 +14,9 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "create-authority": "tsx scripts/create-authority.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:local": "tsx scripts/local-db.ts",
+    "db:seed-demo": "tsx --env-file=.env scripts/seed-demo.ts"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
@@ -50,6 +52,7 @@
     "@typescript-eslint/eslint-plugin": "^8.39.0",
     "@typescript-eslint/parser": "^8.39.0",
     "autoprefixer": "^10.4.21",
+    "embedded-postgres": "^16.16.0-beta.19",
     "eslint": "^9.32.0",
     "eslint-config-next": "^15.5.31",
     "eslint-plugin-react": "^7.37.5",

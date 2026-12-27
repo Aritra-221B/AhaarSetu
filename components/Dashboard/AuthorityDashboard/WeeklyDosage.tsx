@@ -1,27 +1,19 @@
 'use client';
 
-import React from "react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
+import React from 'react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { formatDate } from '@/lib/dates';
 
-const data = [
-  { week: "2025-07-01", doses: 35 },
-  { week: "2025-07-15", doses: 22 },
-  { week: "2025-07-22", doses: 30 },
-  { week: "2025-08-12", doses: 48 },
-  { week: "2025-08-25", doses: 28 },
-];
-
-const WeeklyDosage: React.FC = () => {
+export default function WeeklyDosage({ data }: { data: { week: string; treatments: number }[] }) {
   return (
-    <LineChart width={500} height={250} data={data}>
-      <CartesianGrid strokeDasharray="3 3" />
-      <XAxis dataKey="week" />
-      <YAxis />
-      <Tooltip />
-      <Legend />
-      <Line type="monotone" dataKey="doses" stroke="#8884d8" strokeWidth={2} />
-    </LineChart>
+    <ResponsiveContainer width="100%" height={300}>
+      <LineChart data={data.map((row) => ({ ...row, week: formatDate(row.week) }))}>
+        <CartesianGrid strokeDasharray="3 3" />
+        <XAxis dataKey="week" />
+        <YAxis allowDecimals={false} />
+        <Tooltip labelFormatter={(week) => `Week from ${week}`} />
+        <Line type="monotone" dataKey="treatments" name="Treatments" stroke="#22C55E" strokeWidth={2} />
+      </LineChart>
+    </ResponsiveContainer>
   );
-};
-
-export default WeeklyDosage;
+}

@@ -1,13 +1,26 @@
 'use client';
 
-import React, {useState } from 'react';
-import NewTreatment from './NewTreatment';
-import VetChart from './VetChart';
+import React, { useState } from 'react';
+import { ProductSafety, StatusBadge } from '@/components/Dashboard/Shared/Safety';
+import TreatmentForm from '@/components/Dashboard/Shared/TreatmentForm';
+import TreatmentHistory from '@/components/Dashboard/Shared/TreatmentHistory';
+import type { VetDashboardData } from '@/lib/farm';
 import VetAlerts from './VetAlerts';
-import AnimalTreatmentRecord from './AnimalTreatmentRecord'; // Assuming this will be used in a tab
+import VetChart from './VetChart';
 
-export const VetDashboard: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'overview' | 'dashboard' | 'treatments'>('overview');
+const TABS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'farms', label: 'Farmers & Animals' },
+  { id: 'treatments', label: 'Treatments' },
+] as const;
+
+export const VetDashboard: React.FC<{ data: VetDashboardData }> = ({ data }) => {
+  const [activeTab, setActiveTab] = useState<(typeof TABS)[number]['id']>('overview');
+  const { farmers, alerts, today } = data;
+  const treatments = farmers
+    .flatMap((farmer) => farmer.animals)
+    .flatMap((animal) => animal.treatments)
+    .sort((a, b) => b.administeredOn.localeCompare(a.administeredOn));
 
   return (
     <div className="min-h-screen rounded-2xl bg-gray-50 p-4 sm:p-6 lg:p-8">
@@ -28,13 +41,13 @@ export const VetDashboard: React.FC = () => {
         <div className="bg-white rounded-lg shadow-sm border border-gray-200">
           <div className="border-b border-gray-200 px-4 sm:px-6">
             <nav className="-mb-px flex gap-6" aria-label="Tabs">
-              {(['overview', 'dashboard', 'treatments'] as const).map((t) => (
+              {TABS.map((t) => (
                 <button
-                  key={t}
-                  onClick={() => setActiveTab(t)}
-                  className={`py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === t ? 'border-green-600 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+                  key={t.id}
+                  onClick={() => setActiveTab(t.id)}
+                  className={`py-4 text-sm font-medium border-b-2 transition-colors ${activeTab === t.id ? 'border-green-600 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
                 >
-                  {t.charAt(0).toUpperCase() + t.slice(1)}
+                  {t.label}
                 </button>
               ))}
             </nav>
@@ -43,31 +56,57 @@ export const VetDashboard: React.FC = () => {
           <div className="p-6">
             {activeTab === 'overview' && (
               <div className="space-y-8">
+                <VetChart data={data} />
                 <div>
-                  <h2 className="text-2xl font-bold text-gray-900 mb-4">Recent Activity</h2>
-                  {/* Placeholder for Recent Activity */}
-                  <div className="rounded-xl border border-gray-200 overflow-hidden shadow-sm p-4 text-gray-600">
-                    <VetAlerts />
-                    <AnimalTreatmentRecord />
-                  </div>
+                  <h2 className="text-2xl font-bold text-gray-900 mb-4">Messages from Farmers</h2>
+                  <VetAlerts alerts={alerts} />
                 </div>
-                
               </div>
             )}
 
-            {activeTab === 'dashboard' && (
+            {activeTab === 'farms' && (
               <div>
                 <h2 className="text-2xl font-bold text-gray-900 mb-4">Assigned Farmers and Animals</h2>
-                <div className="mt-8 mb-8">
-                  <VetChart />
+                {farmers.length === 0 && (
+                  <p className="text-gray-600">
+                    No farmers yet. A farmer connects to you by entering your mobile number in their Farm Profile tab.
+                  </p>
+                )}
+                <div className="space-y-6">
+                  {farmers.map((farmer) => (
+                    <div key={farmer.id} className="border border-gray-200 rounded-lg p-4 bg-green-50 shadow-sm text-left">
+                      <p className="font-semibold text-gray-900">
+                        {farmer.name}
+                        {farmer.farmName && `, ${farmer.farmName}`}
+                      </p>
+                      <p className="text-sm text-gray-600">+91 {farmer.phone}</p>
+                      {farmer.animals.length === 0 && <p className="text-sm text-gray-600 mt-2">No animals registered.</p>}
+                      <ul className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        {farmer.animals.map((animal) => (
+                          <li key={animal.id} className="rounded-lg border border-gray-200 bg-white p-4">
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <p className="font-medium text-gray-900">
+                                {animal.name} <span className="text-sm text-gray-600">({animal.species})</span>
+                              </p>
+                              <StatusBadge status={animal.status} />
+                            </div>
+                            <ProductSafety products={animal.products} />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
 
             {activeTab === 'treatments' && (
-              <div>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">New Treatment Record</h2>
-                <NewTreatment />
+              <div className="space-y-8">
+                <TreatmentForm
+                  groups={farmers.map((farmer) => ({ label: farmer.name, animals: farmer.animals }))}
+                  today={today}
+                />
+                <TreatmentHistory treatments={treatments} showAnimal />
               </div>
             )}
           </div>
