@@ -1,0 +1,35 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  FARMER
+  VETERINARIAN
+  AUTHORITY
+}
+
+model User {
+  id             String   @id @default(cuid())
+  name           String
+  phone          String   @unique
+  passwordHash   String
+  role           Role
+  /// Incremented to sign the user out everywhere, e.g. after a password reset.
+  sessionVersion Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model RateLimit {
+  key       String   @id
+  count     Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
