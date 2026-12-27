@@ -9,6 +9,11 @@ async function main() {
 
   const prisma = new PrismaClient();
   try {
+    const existing = await prisma.user.findUnique({ where: { phone } });
+    if (existing && existing.role !== 'AUTHORITY') {
+      throw new Error(`${phone} already belongs to a ${existing.role.toLowerCase()} account; refusing to convert it.`);
+    }
+
     const passwordHash = await bcrypt.hash(password, 12);
     const user = await prisma.user.upsert({
       where: { phone },
