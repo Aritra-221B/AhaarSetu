@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { nameSchema, passwordSchema, phoneSchema } from '../lib/validation/auth';
 
 async function main() {
@@ -9,18 +9,21 @@ async function main() {
 
   const prisma = new PrismaClient();
   try {
-    const existing = await prisma.user.findUnique({ where: { phone } });
-    if (existing && existing.role !== 'AUTHORITY') {
-      throw new Error(`${phone} already belongs to a ${existing.role.toLowerCase()} account; refusing to convert it.`);
-    }
-
     const passwordHash = await bcrypt.hash(password, 12);
-    const user = await prisma.user.upsert({
-      where: { phone },
-      create: { name, phone, passwordHash, role: 'AUTHORITY' },
-      update: { name, passwordHash, role: 'AUTHORITY', sessionVersion: { increment: 1 } },
+    // Matching on role means a farmer or vet account is never converted, even if it signs up while this runs.
+    const { count } = await prisma.user.updateMany({
+      where: { phone, role: 'AUTHORITY' },
+      data: { name, passwordHash, sessionVersion: { increment: 1 } },
     });
-    console.log(`Authority account ready for ${user.phone}`);
+    if (count === 0) {
+      await prisma.user.create({ data: { name, phone, passwordHash, role: 'AUTHORITY' } }).catch((error) => {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+          throw new Error(`${phone} already belongs to another account; refusing to convert it.`);
+        }
+        throw error;
+      });
+    }
+    console.log(`Authority account ready for ${phone}`);
   } finally {
     await prisma.$disconnect();
   }
