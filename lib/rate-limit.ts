@@ -35,6 +35,7 @@ export function clientIp(headers: Headers): string {
   const ip = (headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown').replace(/^::ffff:/i, '');
   if (!ip.includes(':')) return ip;
   // One IPv6 customer usually controls a whole /64, so limit by that prefix.
-  const groups = ip.split('::')[0].split(':').filter(Boolean);
-  return [...groups, '0', '0', '0', '0'].slice(0, 4).join(':').toLowerCase();
+  const [head, tail = []] = ip.split('::').map((part) => part.split(':').filter(Boolean));
+  const zeros = Array<string>(Math.max(0, 8 - head.length - tail.length)).fill('0');
+  return [...head, ...zeros, ...tail].slice(0, 4).join(':').toLowerCase();
 }

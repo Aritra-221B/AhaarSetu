@@ -31,6 +31,7 @@ describe('clientIp', () => {
     ['::ffff:203.0.113.7', '203.0.113.7'],
     ['2001:DB8:1:2:3:4:5:6', '2001:db8:1:2'],
     ['2001:db8::1', '2001:db8:0:0'],
+    ['2001::5:1:2:3:4', '2001:0:0:5'],
   ])('%s -> %s', (header, expected) => {
     expect(clientIp(new Headers({ 'x-forwarded-for': header }))).toBe(expected);
   });
