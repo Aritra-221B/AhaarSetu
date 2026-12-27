@@ -1,6 +1,9 @@
 'use client';
 import React, { useState } from 'react';
-import { FaUser, FaStethoscope, FaBuilding, FaEye, FaEyeSlash } from 'react-icons/fa';
+import { FaEye, FaEyeSlash } from 'react-icons/fa';
+import { signIn } from 'next-auth/react';
+import { z } from 'zod';
+import { loginSchema } from '@/lib/validation/auth';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 
@@ -10,112 +13,59 @@ interface LoginAuthFormProps {
 }
 
 const LoginAuthForm: React.FC<LoginAuthFormProps> = ({ toggleForm, showForgotPassword }) => {
-  const [selectedRole, setSelectedRole] = useState<'farmer' | 'veterinarian' | 'authority' | null>(null);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [mobileNumber, setMobileNumber] = useState('');
   const [password, setPassword] = useState('');
-  const [roleError, setRoleError] = useState('');
   const [mobileError, setMobileError] = useState('');
   const [passwordError, setPasswordError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const router = useRouter();
 
-  const handleLogin = () => {
-    setRoleError('');
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
     setMobileError('');
     setPasswordError('');
 
-    let hasError = false;
-
-    if (!selectedRole) {
-      setRoleError('Please select a role.');
-      hasError = true;
-    }
-    if (!mobileNumber) {
-      setMobileError('Mobile Number is required.');
-      hasError = true;
-    } else if (!/^[0-9]{10}$/.test(mobileNumber)) {
-      setMobileError('Please enter a valid 10-digit mobile number.');
-      hasError = true;
-    }
-    if (!password) {
-      setPasswordError('Password is required.');
-      hasError = true;
-    }
-
-    if (hasError) {
+    const parsed = loginSchema.safeParse({ phone: mobileNumber, password });
+    if (!parsed.success) {
+      const { fieldErrors } = z.flattenError(parsed.error);
+      setMobileError(fieldErrors.phone?.[0] ?? '');
+      setPasswordError(fieldErrors.password?.[0] ?? '');
       return;
     }
 
-    // For demonstration, assume login is successful if validation passes
-    // In a real application, you would send this data to an API
-    toast.success(`Logging in as ${selectedRole} with mobile: ${mobileNumber}`);
-    router.push(`/dashboard?role=${selectedRole}`); // Navigate to dashboard with selected role
+    setSubmitting(true);
+    try {
+      const result = await signIn('credentials', { ...parsed.data, redirect: false });
+      if (result?.error) {
+        toast.error(
+          result.code === 'rate_limited'
+            ? 'Too many attempts. Try again in 15 minutes.'
+            : 'Invalid mobile number or password.',
+        );
+        return;
+      }
+      toast.success('Logged in successfully.');
+      router.push('/dashboard');
+      router.refresh();
+    } catch {
+      toast.error('Something went wrong. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <div className="w-full max-w-sm sm:max-w-md mx-auto p-4 sm:p-6 lg:p-8">
       <h2 className="text-3xl sm:text-4xl font-extrabold text-green-800 mb-6 sm:mb-8 text-center">Login</h2>
-
-      <div className="space-y-3 sm:space-y-4 mb-6 sm:mb-8">
-        {/* Role Selection */}
-        <div
-          className={`flex items-center p-3 sm:p-4 border rounded-xl cursor-pointer transition-all duration-200
-            ${
-              selectedRole === 'farmer'
-                ? 'border-green-600 bg-green-100 text-green-800 shadow-sm'
-                : 'border-gray-300 hover:border-green-400 hover:shadow-sm'
-            }
-            ${roleError ? 'border-red-500' : ''}
-            `}
-          onClick={() => {
-            setSelectedRole('farmer');
-            setRoleError('');
-          }}
-        >
-          <FaUser className="text-lg sm:text-xl mr-3" />
-          <span className="font-medium">Farmer</span>
-        </div>
-        <div
-          className={`flex items-center p-3 sm:p-4 border rounded-xl cursor-pointer transition-all duration-200
-            ${
-              selectedRole === 'veterinarian'
-                ? 'border-green-600 bg-green-100 text-green-800 shadow-sm'
-                : 'border-gray-300 hover:border-green-400 hover:shadow-sm'
-            }
-            ${roleError ? 'border-red-500' : ''}
-            `}
-          onClick={() => {
-            setSelectedRole('veterinarian');
-            setRoleError('');
-          }}
-        >
-          <FaStethoscope className="text-lg sm:text-xl mr-3" />
-          <span className="font-medium">Veterinarian</span>
-        </div>
-        <div
-          className={`flex items-center p-3 sm:p-4 border rounded-xl cursor-pointer transition-all duration-200
-            ${
-              selectedRole === 'authority'
-                ? 'border-green-600 bg-green-100 text-green-800 shadow-sm'
-                : 'border-gray-300 hover:border-green-400 hover:shadow-sm'
-            }
-            ${roleError ? 'border-red-500' : ''}
-            `}
-          onClick={() => {
-            setSelectedRole('authority');
-            setRoleError('');
-          }}
-        >
-          <FaBuilding className="text-lg sm:text-xl mr-3" />
-          <span className="font-medium">Authority</span>
-        </div>
-        {roleError && <p className="text-red-500 text-sm mt-2">{roleError}</p>}
-      </div>
+      <form onSubmit={handleLogin} noValidate>
 
       <div className="space-y-3 sm:space-y-4 mb-6 sm:mb-8">
         <div>
           <input
-            type="text"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
             placeholder="Mobile Number"
             value={mobileNumber}
             onChange={(e) => {
@@ -129,6 +79,7 @@ const LoginAuthForm: React.FC<LoginAuthFormProps> = ({ toggleForm, showForgotPas
         <div className="relative">
           <input
             type={passwordVisible ? 'text' : 'password'}
+            autoComplete="current-password"
             placeholder="Password"
             value={password}
             onChange={(e) => {
@@ -152,11 +103,13 @@ const LoginAuthForm: React.FC<LoginAuthFormProps> = ({ toggleForm, showForgotPas
       </div>
 
       <button
-        onClick={handleLogin}
-        className="w-full bg-green-600 text-white font-bold py-3 sm:py-4 rounded-xl hover:bg-green-700 transition-colors duration-300 shadow-md mb-4"
+        type="submit"
+        disabled={submitting}
+        className="w-full disabled:opacity-60 disabled:cursor-not-allowed bg-green-600 text-white font-bold py-3 sm:py-4 rounded-xl hover:bg-green-700 transition-colors duration-300 shadow-md mb-4"
       >
-        Login
+        {submitting ? 'Logging in…' : 'Login'}
       </button>
+      </form>
       <p className="text-center text-gray-600 text-sm">
         New to AhaarSetu? <a onClick={() => toggleForm(false)} className="text-green-700 font-semibold hover:underline transition-colors duration-200 cursor-pointer">Sign up here</a>
       </p>

@@ -1,50 +1,31 @@
-'use client';
-import React, { useState, useCallback, Suspense } from 'react';
-import { RoleSelector } from '../../components/Dashboard/Roleselector';
-import { FarmerDashboard } from '../../components/Dashboard/FarmerDashboard/FarmerDashboard';
-import { VetDashboard } from '../../components/Dashboard/VeterinarianDasboard/VetDashboard';
-import { AuthorityDashboard } from '../../components/Dashboard/AuthorityDashboard/AuthorityDashboard';
-import { useSearchParams } from 'next/navigation';
-import Loading from './loading';
+import { redirect } from 'next/navigation';
+import { auth } from '@/auth';
+import { ROLE_LABELS } from '@/lib/roles';
+import { FarmerDashboard } from '@/components/Dashboard/FarmerDashboard/FarmerDashboard';
+import { VetDashboard } from '@/components/Dashboard/VeterinarianDasboard/VetDashboard';
+import { AuthorityDashboard } from '@/components/Dashboard/AuthorityDashboard/AuthorityDashboard';
+import { SignOutButton } from '@/components/Dashboard/SignOutButton';
 
-const DashboardPage: React.FC = () => {
-  const [selectedRole, setSelectedRole] = useState<'farmer' | 'veterinarian' | 'authority'>('farmer');
-  const searchParams = useSearchParams();
-  const roleFromUrl = searchParams.get('role') as 'farmer' | 'veterinarian' | 'authority' | null;
+export default async function DashboardPage() {
+  const session = await auth();
+  if (!session?.user) redirect('/startup');
 
-  // Set the role from URL on initial load, or default to 'farmer'
-  React.useEffect(() => {
-    if (roleFromUrl) {
-      setSelectedRole(roleFromUrl);
-    }
-  }, [roleFromUrl]);
-
-  const handleRoleChange = useCallback((role: 'farmer' | 'veterinarian' | 'authority') => {
-    setSelectedRole(role);
-  }, []);
+  const { name, role } = session.user;
 
   return (
-    <Suspense fallback={<Loading />}>
-      <div className="bg-gradient-to-b from-green-900 via-green-700 to-green-300">
-        <div className="w-full py-8 px-6 lg:px-8 text-center">
-          {roleFromUrl ? (
-            <h1 className="text-5xl font-extrabold text-white mb-6 mt-16 drop-shadow-lg">Welcome {selectedRole}!</h1>
-          ) : (
-            <>
-              <h1 className="text-5xl font-extrabold text-white mb-6 mt-16 drop-shadow-lg">Select Your Role</h1>
-              <p className="text-white text-lg mb-8">Choose your role to view the corresponding dashboard.</p>
-              <RoleSelector selectedRole={selectedRole} onRoleChange={handleRoleChange} className="mb-8 " />
-            </>
-          )}
-          <div className="mt-8 ">
-            {selectedRole === 'farmer' && <FarmerDashboard />}
-            {selectedRole === 'veterinarian' && <VetDashboard />}
-            {selectedRole === 'authority' && <AuthorityDashboard />}
-          </div>
+    <div className="bg-gradient-to-b from-green-900 via-green-700 to-green-300">
+      <div className="w-full py-8 px-6 lg:px-8 text-center">
+        <h1 className="text-5xl font-extrabold text-white mb-2 mt-16 drop-shadow-lg">Welcome {name}!</h1>
+        <p className="text-white text-lg mb-6">Signed in as {ROLE_LABELS[role]}</p>
+        <div className="flex justify-center">
+          <SignOutButton />
+        </div>
+        <div className="mt-8">
+          {role === 'FARMER' && <FarmerDashboard />}
+          {role === 'VETERINARIAN' && <VetDashboard />}
+          {role === 'AUTHORITY' && <AuthorityDashboard />}
         </div>
       </div>
-    </Suspense>
+    </div>
   );
-};
-
-export default DashboardPage;
+}

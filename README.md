@@ -23,34 +23,82 @@ AhaarSetu is a comprehensive farm management platform aimed at ensuring livestoc
 - **Icons:** Lucide React, Heroicons, React Icons
 - **Data Visualization:** Recharts
 - **PDF Generation:** jsPDF, html2canvas
+- **Backend:** Next.js Route Handlers and Server Actions
+- **Database:** PostgreSQL with [Prisma](https://www.prisma.io/)
+- **Auth:** [Auth.js](https://authjs.dev/) (credentials, JWT sessions, role-based access)
 
 ## ⚙️ Getting Started
 
-First, install the dependencies:
+Requirements: Node.js 20+ and PostgreSQL 16 (local or [Neon](https://neon.tech)).
 
-```bash
-npm install
-# or
-yarn install
-# or
-pnpm install
-# or
-bun install
-```
+1. Install dependencies (this also generates the Prisma client):
 
-Then, run the development server:
+   ```bash
+   npm install
+   ```
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+2. Start a local database, or use a Neon connection string:
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+   ```bash
+   docker run -d --name ahaarsetu-pg -p 127.0.0.1:5432:5432 \
+     -e POSTGRES_USER=ahaar -e POSTGRES_PASSWORD=ahaar -e POSTGRES_DB=ahaarsetu postgres:16
+   ```
+
+3. Configure the environment and apply migrations:
+
+   ```bash
+   cp .env.example .env        # then set AUTH_SECRET (npx auth secret)
+   npm run db:migrate
+   ```
+
+4. Run the development server and open [http://localhost:3000](http://localhost:3000):
+
+   ```bash
+   npm run dev
+   ```
+
+### Accounts and roles
+
+- Farmers and veterinarians sign up at `/startup` with a mobile number and password, and confirm the number with an SMS code.
+- Forgotten passwords are reset with an SMS code. A reset signs the user out on every device.
+- Authority accounts cannot self-register. Create or reset one with:
+
+  ```bash
+  AUTHORITY_NAME="District Officer" AUTHORITY_PHONE=9876543210 AUTHORITY_PASSWORD='choose-a-strong-one' \
+    npm run create-authority
+  ```
+
+- `/dashboard` requires a session and shows the dashboard for the signed-in user's role.
+- After 5 failed logins for a number from one IP address, that address must wait 15 minutes. Other devices can still log in.
+
+### SMS codes (Twilio Verify)
+
+1. In the [Twilio console](https://console.twilio.com), create a Verify service with the SMS channel and 6-digit codes.
+2. Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_VERIFY_SERVICE_SID` (starts with `VA`).
+
+Without these variables, `npm run dev` sends no SMS and accepts the code `000000`. Production builds never accept that
+code; sign-up and password reset show an error until Twilio is configured.
+
+### Deploying (Vercel + Neon)
+
+Set `DATABASE_URL` (Neon pooled URL), `DIRECT_URL` (Neon direct URL), `AUTH_SECRET` and the three `TWILIO_*` variables
+in the Vercel project.
+The `vercel-build` script runs `prisma migrate deploy` before `next build`.
+
+Rate limits use the client IP from `X-Forwarded-For`, which Vercel sets itself. On another host, make sure the proxy
+overwrites that header instead of passing through the client's value.
+
+### Scripts
+
+| Script | Purpose |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build / server |
+| `npm test` | Tests (needs the local database) |
+| `npm run lint` / `npm run typecheck` | ESLint / TypeScript checks |
+| `npm run db:migrate` | Create and apply a migration in development |
+| `npm run db:deploy` | Apply migrations in production |
+| `npm run create-authority` | Create or reset an authority account |
 
 ## 📁 Project Structure
 
@@ -59,3 +107,6 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 - `constant/`: Application constants and static data (e.g., Navigation Links).
 - `public/`: Static assets like images and icons.
 - `utils/`: Utility functions and helpers.
+- `lib/`: Server-side helpers (Prisma client, roles, validation schemas).
+- `prisma/`: Database schema and migrations.
+- `auth.ts`, `middleware.ts`: Authentication and route protection.
