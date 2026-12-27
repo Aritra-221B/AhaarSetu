@@ -40,7 +40,7 @@ Requirements: Node.js 20+ and PostgreSQL 16 (local or [Neon](https://neon.tech))
 2. Start a local database, or use a Neon connection string:
 
    ```bash
-   docker run -d --name ahaarsetu-pg -p 5432:5432 \
+   docker run -d --name ahaarsetu-pg -p 127.0.0.1:5432:5432 \
      -e POSTGRES_USER=ahaar -e POSTGRES_PASSWORD=ahaar -e POSTGRES_DB=ahaarsetu postgres:16
    ```
 
