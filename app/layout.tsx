@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
 import {Poppins} from 'next/font/google'
 import "./globals.css";
+export { metadata } from "./metadata";
 
 import { Toaster } from 'react-hot-toast';
 
@@ -19,9 +19,6 @@ export default function RootLayout({
   
   return (
     <html lang="en">
-      <head>
-        <link rel="icon" href="/logo.ico" />
-      </head>
       <body className={` ${font.className}`}>
         <Toaster position="bottom-center" />
         <LayoutWrapper>{children}</LayoutWrapper>

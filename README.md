@@ -23,34 +23,68 @@ AhaarSetu is a comprehensive farm management platform aimed at ensuring livestoc
 - **Icons:** Lucide React, Heroicons, React Icons
 - **Data Visualization:** Recharts
 - **PDF Generation:** jsPDF, html2canvas
+- **Backend:** Next.js Route Handlers and Server Actions
+- **Database:** PostgreSQL with [Prisma](https://www.prisma.io/)
+- **Auth:** [Auth.js](https://authjs.dev/) (credentials, JWT sessions, role-based access)
 
 ## ⚙️ Getting Started
 
-First, install the dependencies:
+Requirements: Node.js 20+ and PostgreSQL 16 (local or [Neon](https://neon.tech)).
 
-```bash
-npm install
-# or
-yarn install
-# or
-pnpm install
-# or
-bun install
-```
+1. Install dependencies (this also generates the Prisma client):
 
-Then, run the development server:
+   ```bash
+   npm install
+   ```
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+2. Start a local database, or use a Neon connection string:
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+   ```bash
+   docker run -d --name ahaarsetu-pg -p 5432:5432 \
+     -e POSTGRES_USER=ahaar -e POSTGRES_PASSWORD=ahaar -e POSTGRES_DB=ahaarsetu postgres:16
+   ```
+
+3. Configure the environment and apply migrations:
+
+   ```bash
+   cp .env.example .env        # then set AUTH_SECRET (npx auth secret)
+   npm run db:migrate
+   ```
+
+4. Run the development server and open [http://localhost:3000](http://localhost:3000):
+
+   ```bash
+   npm run dev
+   ```
+
+### Accounts and roles
+
+- Farmers and veterinarians sign up at `/startup` with a mobile number and password.
+- Authority accounts cannot self-register. Create or reset one with:
+
+  ```bash
+  AUTHORITY_NAME="District Officer" AUTHORITY_PHONE=9876543210 AUTHORITY_PASSWORD='choose-a-strong-one' \
+    npm run create-authority
+  ```
+
+- `/dashboard` requires a session and shows the dashboard for the signed-in user's role.
+- An account is locked for 15 minutes after 5 failed logins.
+
+### Deploying (Vercel + Neon)
+
+Set `DATABASE_URL` (Neon pooled URL), `DIRECT_URL` (Neon direct URL) and `AUTH_SECRET` in the Vercel project.
+The `vercel-build` script runs `prisma migrate deploy` before `next build`.
+
+### Scripts
+
+| Script | Purpose |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build / server |
+| `npm run lint` / `npm run typecheck` | ESLint / TypeScript checks |
+| `npm run db:migrate` | Create and apply a migration in development |
+| `npm run db:deploy` | Apply migrations in production |
+| `npm run create-authority` | Create or reset an authority account |
 
 ## 📁 Project Structure
 
@@ -59,3 +93,6 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 - `constant/`: Application constants and static data (e.g., Navigation Links).
 - `public/`: Static assets like images and icons.
 - `utils/`: Utility functions and helpers.
+- `lib/`: Server-side helpers (Prisma client, roles, validation schemas).
+- `prisma/`: Database schema and migrations.
+- `auth.ts`, `auth.config.ts`, `middleware.ts`: Authentication and route protection.
